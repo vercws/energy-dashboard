@@ -164,7 +164,7 @@ def make_chart(df: pd.DataFrame) -> plt.Figure:
     plt.setp(ax.xaxis.get_majorticklabels(), rotation=30)
     lines1, labels1 = ax.get_legend_handles_labels()
     lines2, labels2 = ax2.get_legend_handles_labels()
-    ax.legend(lines1 + lines2, labels1 + labels2, fontsize=7, labelcolor="white", framealpha=0)
+    ax.legend(lines1 + lines2, labels1 + labels2, fontsize=7, labelcolor="white", framealpha=0, loc="upper left")
     for spine in ax.spines.values(): spine.set_color("#2a2060")
     for spine in ax2.spines.values(): spine.set_color("#2a2060")
 
@@ -267,11 +267,24 @@ Comment specifically on the CO₂ trajectory and renewables share trend — are 
 Write in a professional tone suitable for senior management. Be specific with numbers. Keep the total length to ~350 words."""
 
     message = client.messages.create(
-        model="claude-sonnet-4-20250514",
+        model="claude-sonnet-4-6",
         max_tokens=1000,
         messages=[{"role": "user", "content": prompt}]
     )
     return message.content[0].text
+
+from xml.sax.saxutils import escape
+
+def markdown_bold_to_reportlab(text: str) -> str:
+    """Converts **bold** markdown to ReportLab <b>bold</b> tags correctly,
+    alternating open/close, and escapes special XML chars (&, <, >)."""
+    parts = text.split("**")
+    parts = [escape(p) for p in parts]
+    result = ""
+    for i, part in enumerate(parts):
+        result += f"<b>{part}</b>" if i % 2 == 1 else part
+    return result
+
 
 def export_pdf(commentary: str, df: pd.DataFrame, fig: plt.Figure) -> bytes:
     """Generate a downloadable PDF report."""
@@ -349,7 +362,7 @@ def export_pdf(commentary: str, df: pd.DataFrame, fig: plt.Figure) -> bytes:
     story.append(Paragraph("AI-Generated Variance Commentary", title_style))
     for line in commentary.split("\n"):
         if line.strip():
-            story.append(Paragraph(line.replace("**", "<b>").replace("**", "</b>"), body_style))
+            story.append(Paragraph(markdown_bold_to_reportlab(line), body_style))
 
     story.append(Spacer(1, 20))
     story.append(Paragraph(
